@@ -14,7 +14,8 @@ import java.nio.file.StandardCopyOption;
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * User settings, stored as {@code config/vulkanneoforge-client.json}. Plain fields so Gson can
+ * User settings, stored as {@code config/foxopt-client.json} (read from the
+ * pre-1.0 {@code config/vulkanneoforge-client.json} if only that exists). Plain fields so Gson can
  * (de)serialise them; unknown or missing keys fall back to the defaults below.
  */
 public final class VnfConfig {
@@ -48,6 +49,11 @@ public final class VnfConfig {
     public boolean f3Telemetry = true;
 
     public static Path file() {
+        return FMLPaths.CONFIGDIR.get().resolve("foxopt-client.json");
+    }
+
+    /** Where versions before 1.0.0 (named Vulkan NeoForge) kept the settings. */
+    private static Path legacyFile() {
         return FMLPaths.CONFIGDIR.get().resolve(VulkanNeoForge.MODID + "-client.json");
     }
 
@@ -55,11 +61,22 @@ public final class VnfConfig {
 
     public static VnfConfig load() {
         Path file = file();
+        boolean migrating = false;
+        if (!Files.isRegularFile(file) && Files.isRegularFile(legacyFile())) {
+            // First start after the rename: take the old settings, save them under the new name
+            // and leave the old file in place (harmless, and lets a downgrade keep its settings).
+            file = legacyFile();
+            migrating = true;
+        }
         if (Files.isRegularFile(file)) {
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 VnfConfig config = GSON.fromJson(reader, VnfConfig.class);
                 if (config != null) {
                     config.sanitize();
+                    if (migrating) {
+                        VulkanNeoForge.LOGGER.info("Migrated settings from {} to {}", file, file());
+                        config.save();
+                    }
                     return config;
                 }
             } catch (IOException | JsonParseException e) {

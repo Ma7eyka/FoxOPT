@@ -1,6 +1,6 @@
 {
-  "vulkanneoforge.settings.title": "Vulkan Settings",
-  "vulkanneoforge.settings.button": "Vulkan...",
+  "vulkanneoforge.settings.title": "FoxOPT Settings",
+  "vulkanneoforge.settings.button": "FoxOPT...",
   "vulkanneoforge.settings.restartRequired": "(restart required)",
   "vulkanneoforge.settings.restartToast": "Some changes take effect after restarting the game.",
   "vulkanneoforge.settings.needsRestart": "Takes effect after a restart.",
@@ -40,7 +40,7 @@
   "vulkanneoforge.option.asyncTerrainUploads.tooltip": "Copy chunk meshes to the GPU on the dedicated transfer queue, off the graphics queue.",
   "vulkanneoforge.option.f3Telemetry": "F3 Vulkan Info",
   "vulkanneoforge.option.f3Telemetry.tooltip": "Show GPU, VRAM, residency and command statistics on the F3 screen.",
-  "debug.entry.vulkanneoforge.vulkan": "Vulkan NeoForge",
+  "debug.entry.vulkanneoforge.vulkan": "FoxOPT",
   "vulkanneoforge.option.vramTier": "VRAM Tier",
   "vulkanneoforge.vramTier.auto": "Auto",
   "vulkanneoforge.vramTier.auto.tooltip": "Pick the tier from the GPU's device-local memory: up to 5 GB Low, up to 10 GB Medium, above that High.",
@@ -56,5 +56,17 @@
   "vulkanneoforge.sodium.group.optimizations": "Optimizations",
   "vulkanneoforge.sodium.group.diagnostics": "Diagnostics",
   "vulkanneoforge.sodium.fullScreen": "Open Full Settings Screen...",
-  "vulkanneoforge.sodium.fullScreen.tooltip": "The mod's own settings screen, with the same options."
+  "vulkanneoforge.sodium.fullScreen.tooltip": "FoxOPT's own settings screen, with the same options.",
+  "vulkanneoforge.residency.active": "active",
+  "vulkanneoforge.residency.unsupported": "unsupported by this GPU/driver",
+  "vulkanneoforge.residency.off": "off",
+  "vulkanneoforge.gpu.label": "%s (%s, %s MiB)",
+  "vulkanneoforge.gpu.type.integrated": "integrated",
+  "vulkanneoforge.gpu.type.discrete": "discrete",
+  "vulkanneoforge.gpu.type.virtual": "virtual",
+  "vulkanneoforge.gpu.type.cpu": "CPU",
+  "vulkanneoforge.gpu.type.other": "other",
+  "vulkanneoforge.gpu.note.settings": "selected in settings",
+  "vulkanneoforge.gpu.note.auto": "automatic",
+  "vulkanneoforge.gpu.note.unavailable": "automatic: configured GPU unavailable"
 }

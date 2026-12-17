@@ -60,7 +60,7 @@ public final class SodiumConfigPage implements ConfigEntryPoint {
                     .setName(Component.translatable("vulkanneoforge.sodium.fullScreen"))
                     .setTooltip(Component.translatable("vulkanneoforge.sodium.fullScreen.tooltip"))
                     .setScreenConsumer(parent -> Minecraft.getInstance().gui.setScreen(new VnfSettingsScreen(parent)))));
-        builder.registerOwnModOptions().addPage(page);
+        builder.registerOwnModOptions().setNonTintedIcon(id("textures/gui/foxopt.png")).addPage(page);
     }
 
     // ------------------------------------------------------------------ groups

@@ -107,7 +107,7 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
 
     public static Component gpuTooltip() {
         GpuRegistry.GpuInfo running = GpuRegistry.selected();
-        return Component.translatable("vulkanneoforge.option.gpu.tooltip", running != null ? running.label() : "?", GpuRegistry.selectionNote());
+        return Component.translatable("vulkanneoforge.option.gpu.tooltip", running != null ? deviceLabel(running) : "?", selectionNote());
     }
 
     private OptionInstance<String> gpuOption() {
@@ -128,7 +128,24 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
             return Component.translatable("vulkanneoforge.option.gpu.auto");
         }
         GpuRegistry.GpuInfo info = GpuRegistry.find(key);
-        return info != null ? Component.literal(info.label()) : Component.translatable("vulkanneoforge.option.gpu.missing", key);
+        return info != null ? deviceLabel(info) : Component.translatable("vulkanneoforge.option.gpu.missing", key);
+    }
+
+    /** "NVIDIA GeForce RTX 4060 Laptop GPU (discrete, 7956 MiB)", with the type translated. */
+    public static Component deviceLabel(GpuRegistry.GpuInfo info) {
+        return Component.translatable("vulkanneoforge.gpu.label", info.name(), Component.translatable("vulkanneoforge.gpu.type." + info.typeName()),
+            info.vramBytes() >> 20);
+    }
+
+    /** Why the running GPU was picked, translated (the log keeps the English note). */
+    public static Component selectionNote() {
+        String note = GpuRegistry.selectionNote();
+        return switch (note) {
+            case "selected in settings" -> Component.translatable("vulkanneoforge.gpu.note.settings");
+            case "automatic" -> Component.translatable("vulkanneoforge.gpu.note.auto");
+            case "automatic (configured GPU unavailable)" -> Component.translatable("vulkanneoforge.gpu.note.unavailable");
+            default -> Component.literal(note);
+        };
     }
 
     /** Present modes the window surface supports, plus Automatic and the configured one. */
@@ -167,8 +184,9 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
     }
 
     public static Component residencyTooltip() {
-        String state = !DeviceExtras.memoryBudget() && DeviceExtras.device() == null ? "?" : DeviceExtras.memoryPriority()
-            ? "active" : VnfSettings.AGGRESSIVE_VRAM_RESIDENCY ? "unsupported by this GPU/driver" : "off";
+        Component state = !DeviceExtras.memoryBudget() && DeviceExtras.device() == null ? Component.literal("?")
+            : Component.translatable(DeviceExtras.memoryPriority() ? "vulkanneoforge.residency.active"
+                : VnfSettings.AGGRESSIVE_VRAM_RESIDENCY ? "vulkanneoforge.residency.unsupported" : "vulkanneoforge.residency.off");
         return Component.translatable("vulkanneoforge.option.aggressiveVramResidency.tooltip", state);
     }
 

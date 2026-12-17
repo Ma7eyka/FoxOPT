@@ -65,11 +65,11 @@ public final class VulkanDebugEntry implements DebugScreenEntry {
         List<String> out = new ArrayList<>();
         VulkanDevice device = DeviceExtras.device();
         if (device == null) {
-            out.add("[Vulkan] not active");
+            out.add("[FoxOPT] Vulkan backend not active");
             return out;
         }
         GpuRegistry.GpuInfo gpu = GpuRegistry.selected();
-        out.add(ChatFormatting.UNDERLINE + "Vulkan NeoForge" + ChatFormatting.RESET
+        out.add(ChatFormatting.GOLD + "[FoxOPT]" + ChatFormatting.RESET
             + (gpu != null ? " " + gpu.name() + " [" + GpuRegistry.selectionNote() + "]" : ""));
 
         Minecraft mc = Minecraft.getInstance();
