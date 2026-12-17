@@ -25,7 +25,10 @@ graphics API tries **OpenGL first**, so most installs run on OpenGL and FoxOPT s
 Open **Options → Video Settings → Graphics API**, choose **Prefer Vulkan (Experimental)**,
 and restart the game. With Sodium installed, the same option is in Sodium's video settings.
 To check, press **F3**: the right-hand side shows an orange **`[FoxOPT]`** block with your GPU.
-If it says *Vulkan backend not active*, the game is on OpenGL.
+
+If the game is running on OpenGL, FoxOPT says so in red at the top of its settings page (both
+the standalone screen and the Sodium page) and on F3:
+*"Inactive: game is running on OpenGL (disable legacy Iris or set Graphics API to Vulkan)"*.
 
 ## Features
 
@@ -173,6 +176,7 @@ Useful options:
 - `-PvnfFlags=batchBarriers=false,vramTier=LOW` overrides settings for A/B runs.
 - `-PsyncValidation=true` turns on synchronization validation.
 - `-PwithSodium=true` loads Sodium in the dev run.
+- `-PgraphicsBackend=OPENGL` starts the dev run on OpenGL, to check the inactive warning.
 - `-PvnfFlags=benchmark.selftest=true` opens each settings UI and takes screenshots.
 - `-PvnfFlags=benchmark.reloadTest=true` reloads resources three times and records GPU allocations.
 

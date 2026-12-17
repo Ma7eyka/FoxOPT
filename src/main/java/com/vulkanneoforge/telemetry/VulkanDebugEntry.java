@@ -64,8 +64,13 @@ public final class VulkanDebugEntry implements DebugScreenEntry {
     private List<String> build(long[] counters) {
         List<String> out = new ArrayList<>();
         VulkanDevice device = DeviceExtras.device();
+        if (com.vulkanneoforge.device.ActiveBackend.inactive()) {
+            out.add(ChatFormatting.GOLD + "[FoxOPT] " + ChatFormatting.RED
+                + net.minecraft.locale.Language.getInstance().getOrDefault("vulkanneoforge.inactive.opengl"));
+            return out;
+        }
         if (device == null) {
-            out.add("[FoxOPT] Vulkan backend not active");
+            out.add(ChatFormatting.GOLD + "[FoxOPT]" + ChatFormatting.RESET + " Vulkan device not created yet");
             return out;
         }
         GpuRegistry.GpuInfo gpu = GpuRegistry.selected();

@@ -5,6 +5,7 @@ import com.vulkanneoforge.config.PresentModeChoice;
 import com.vulkanneoforge.config.VnfConfig;
 import com.vulkanneoforge.config.VnfSettingsScreen;
 import com.vulkanneoforge.config.VramTier;
+import com.vulkanneoforge.device.ActiveBackend;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -48,9 +49,22 @@ public final class SodiumConfigPage implements ConfigEntryPoint {
 
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
-        OptionPageBuilder page = builder.createOptionPage()
-            .setName(Component.translatable("vulkanneoforge.sodium.page"))
-            .addOptionGroup(this.deviceGroup(builder))
+        OptionPageBuilder page = builder.createOptionPage().setName(Component.translatable("vulkanneoforge.sodium.page"));
+        if (ActiveBackend.inactive()) {
+            // Sodium has no plain text rows and does not wrap headers: the banner's first half is
+            // a red group header, and the row below opens vanilla's Video Settings, which has the
+            // Graphics API option (Sodium only replaces the screen reached from Options). The
+            // tooltip carries the whole banner and the steps.
+            page.addOptionGroup(builder.createOptionGroup()
+                .setName(ActiveBackend.title())
+                .addOption(builder.createExternalButtonOption(id("graphicsApi"))
+                    .setName(Component.translatable("vulkanneoforge.sodium.graphicsApi"))
+                    .setTooltip(ActiveBackend.warning().copy().append("\n\n").append(
+                        Component.translatable("vulkanneoforge.sodium.graphicsApi.tooltip", ActiveBackend.name()).withStyle(ChatFormatting.WHITE)))
+                    .setScreenConsumer(parent -> Minecraft.getInstance().gui.setScreen(
+                        new net.minecraft.client.gui.screens.options.VideoSettingsScreen(parent, Minecraft.getInstance(), Minecraft.getInstance().options)))));
+        }
+        page.addOptionGroup(this.deviceGroup(builder))
             .addOptionGroup(this.memoryGroup(builder))
             .addOptionGroup(this.optimizationGroup(builder))
             .addOptionGroup(builder.createOptionGroup()
@@ -156,15 +170,17 @@ public final class SodiumConfigPage implements ConfigEntryPoint {
      * tooltip and the full screen keep the details.
      */
     private static Component shortGpuLabel(String key) {
-        com.vulkanneoforge.device.GpuRegistry.GpuInfo info = com.vulkanneoforge.device.GpuRegistry.find(key);
-        if (VnfConfig.GPU_AUTO.equals(key) || info == null) {
+        if (VnfConfig.GPU_AUTO.equals(key)) {
             return VnfSettingsScreen.gpuLabel(key);
         }
+        com.vulkanneoforge.device.GpuRegistry.GpuInfo info = com.vulkanneoforge.device.GpuRegistry.find(key);
+        String[] parts = key.split(":", 3);
+        String full = info != null ? info.name() : parts.length == 3 ? parts[2] : key;
         // "NVIDIA GeForce RTX 4060 Laptop GPU" -> "RTX 4060 Laptop", "AMD Radeon(TM) Graphics" -> "Radeon Graphics"
-        String name = info.name().replace("(TM)", "").replace("(R)", "").replaceFirst("^(NVIDIA GeForce |NVIDIA |AMD |Intel )", "")
+        String name = full.replace("(TM)", "").replace("(R)", "").replaceFirst("^(NVIDIA GeForce |NVIDIA |AMD |Intel )", "")
             .replace(" Laptop GPU", " Laptop").trim();
         if (name.isBlank()) {
-            name = info.name();
+            name = full;
         }
         return Component.literal(name.length() > 20 ? name.substring(0, 19) + "\u2026" : name);
     }

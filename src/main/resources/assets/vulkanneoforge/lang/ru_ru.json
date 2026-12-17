@@ -68,5 +68,10 @@
   "vulkanneoforge.gpu.type.other": "другая",
   "vulkanneoforge.gpu.note.settings": "выбрана в настройках",
   "vulkanneoforge.gpu.note.auto": "выбрана автоматически",
-  "vulkanneoforge.gpu.note.unavailable": "выбрана автоматически: указанная в настройках недоступна"
+  "vulkanneoforge.gpu.note.unavailable": "выбрана автоматически: указанная в настройках недоступна",
+  "vulkanneoforge.inactive.opengl": "Неактивно: игра запущена на OpenGL (отключите обычный Iris или выберите Vulkan в настройках)",
+  "vulkanneoforge.inactive.title": "Неактивно: игра запущена на OpenGL",
+  "vulkanneoforge.inactive.hint": "(отключите обычный Iris или выберите Vulkan в настройках)",
+  "vulkanneoforge.sodium.graphicsApi": "Графический API...",
+  "vulkanneoforge.sodium.graphicsApi.tooltip": "Minecraft рисует через %s, поэтому оптимизации FoxOPT не работают. Откроются «Настройки графики» Minecraft: выберите «Графический API» → «Vulkan (эксперименты)» и перезапустите игру."
 }

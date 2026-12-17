@@ -63,11 +63,13 @@ neoForge {
         // Feature switches for A/B runs: -PvnfFlags=batchBarriers=false,spirvCache=false
         def vnfFlags = (project.findProperty('vnfFlags') ?: '').toString().split(',').findAll { it.contains('=') }
         def syncValidation = (project.findProperty('syncValidation') ?: 'false').toString() == 'true'
+        // -PgraphicsBackend=OPENGL to test how the mod behaves when the game runs on OpenGL.
+        def graphicsBackend = (project.findProperty('graphicsBackend') ?: 'VULKAN').toString()
 
         // Interactive dev client with the Khronos validation layer enabled.
         client {
             client()
-            programArguments.addAll '--graphicsBackend', 'VULKAN', '--vulkanValidation'
+            programArguments.addAll '--graphicsBackend', graphicsBackend, '--vulkanValidation'
             environment 'VK_ADD_LAYER_PATH', vkLayerDir
             systemProperty 'vulkanneoforge.validation', 'true'
         }
@@ -77,7 +79,7 @@ neoForge {
         clientValidate {
             client()
             gameDirectory = file('run-validate')
-            programArguments.addAll '--graphicsBackend', 'VULKAN', '--vulkanValidation'
+            programArguments.addAll '--graphicsBackend', graphicsBackend, '--vulkanValidation'
             environment 'VK_ADD_LAYER_PATH', vkLayerDir
             systemProperty 'vulkanneoforge.validation', 'true'
             systemProperty 'vulkanneoforge.benchmark', 'true'
@@ -96,7 +98,7 @@ neoForge {
         benchmark {
             client()
             gameDirectory = file('run-bench')
-            programArguments.addAll '--graphicsBackend', 'VULKAN'
+            programArguments.addAll '--graphicsBackend', graphicsBackend
             systemProperty 'vulkanneoforge.benchmark', 'true'
             systemProperty 'vulkanneoforge.benchmark.label', benchLabel
             logLevel = org.slf4j.event.Level.INFO

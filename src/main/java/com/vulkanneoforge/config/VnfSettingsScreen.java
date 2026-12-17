@@ -38,6 +38,10 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
         if (this.list == null) {
             return;
         }
+        if (com.vulkanneoforge.device.ActiveBackend.inactive()) {
+            this.list.addHeader(com.vulkanneoforge.device.ActiveBackend.title());
+            this.list.addHeader(com.vulkanneoforge.device.ActiveBackend.hint());
+        }
         this.list.addBig(this.gpuOption());
         this.list.addBig(this.presentModeOption());
         this.list.addBig(this.toggle("aggressiveVramResidency", true, c -> c.aggressiveVramResidency, (c, v) -> c.aggressiveVramResidency = v,
@@ -128,6 +132,11 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
             return Component.translatable("vulkanneoforge.option.gpu.auto");
         }
         GpuRegistry.GpuInfo info = GpuRegistry.find(key);
+        if (info == null && GpuRegistry.devices().isEmpty()) {
+            // Not on Vulkan, so GPUs were never listed: show the saved choice by name, not as missing.
+            String[] parts = key.split(":", 3);
+            return Component.literal(parts.length == 3 ? parts[2] : key);
+        }
         return info != null ? deviceLabel(info) : Component.translatable("vulkanneoforge.option.gpu.missing", key);
     }
 

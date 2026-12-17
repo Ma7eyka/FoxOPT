@@ -68,5 +68,10 @@
   "vulkanneoforge.gpu.type.other": "other",
   "vulkanneoforge.gpu.note.settings": "selected in settings",
   "vulkanneoforge.gpu.note.auto": "automatic",
-  "vulkanneoforge.gpu.note.unavailable": "automatic: configured GPU unavailable"
+  "vulkanneoforge.gpu.note.unavailable": "automatic: configured GPU unavailable",
+  "vulkanneoforge.inactive.opengl": "Inactive: game is running on OpenGL (disable legacy Iris or set Graphics API to Vulkan)",
+  "vulkanneoforge.inactive.title": "Inactive: game is running on OpenGL",
+  "vulkanneoforge.inactive.hint": "(disable legacy Iris or set Graphics API to Vulkan)",
+  "vulkanneoforge.sodium.graphicsApi": "Graphics API Settings...",
+  "vulkanneoforge.sodium.graphicsApi.tooltip": "Minecraft is rendering with %s, so FoxOPT's optimizations are idle. This opens Minecraft's Video Settings: set Graphics API to \"Prefer Vulkan (Experimental)\" and restart the game."
 }
