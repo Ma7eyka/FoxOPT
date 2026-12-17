@@ -42,7 +42,9 @@ iconBlur=false
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Client-side renderer that replaces Minecraft's OpenGL backend with Vulkan.
+Performance optimizations for Minecraft's Vulkan renderer: pipeline and shader disk caches,
+lower per-frame CPU overhead, VRAM residency control, GPU and present-mode selection, and
+Vulkan telemetry on F3. Requires Video Settings > Graphics API > Prefer Vulkan.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

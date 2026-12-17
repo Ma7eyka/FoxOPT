@@ -231,3 +231,11 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// Ship the license texts with the jar (LGPL-3.0 in LICENSE, the GPL-3.0 it builds on in COPYING).
+tasks.named('jar', Jar) { task ->
+    task.metaInf {
+        from('LICENSE')
+        from('COPYING')
+    }
+}
