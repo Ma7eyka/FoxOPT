@@ -1,0 +1,173 @@
+package com.vulkanneoforge.config;
+
+import com.mojang.serialization.Codec;
+import com.vulkanneoforge.VnfSettings;
+import com.vulkanneoforge.device.DeviceExtras;
+import com.vulkanneoforge.device.GpuRegistry;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Vulkan settings: GPU, present mode, VRAM residency, and a switch per optimisation.
+ * Edits are made on a copy and saved on Done. Live switches take effect at the next frame
+ * boundary; restart-only ones are marked and the footer says when a restart is pending.
+ */
+public final class VnfSettingsScreen extends OptionsSubScreen {
+    private static final Component TITLE = Component.translatable("vulkanneoforge.settings.title");
+    private static final Component RESTART = Component.translatable("vulkanneoforge.settings.restartRequired").withStyle(ChatFormatting.GOLD);
+
+    private final VnfConfig edited = VnfSettings.editableCopy();
+
+    public VnfSettingsScreen(Screen lastScreen) {
+        super(lastScreen, Minecraft.getInstance().options, TITLE);
+    }
+
+    @Override
+    protected void addOptions() {
+        if (this.list == null) {
+            return;
+        }
+        this.list.addBig(this.gpuOption());
+        this.list.addBig(this.presentModeOption());
+        this.list.addBig(this.toggle("aggressiveVramResidency", true, c -> c.aggressiveVramResidency, (c, v) -> c.aggressiveVramResidency = v,
+            this.residencyTooltip()));
+        this.list.addBig(this.vramTierOption());
+        this.list.addSmall(
+            this.toggle("pipelineCache", true, c -> c.pipelineCache, (c, v) -> c.pipelineCache = v, null),
+            this.toggle("spirvCache", false, c -> c.spirvCache, (c, v) -> c.spirvCache = v, null),
+            this.toggle("spirvOptimize", false, c -> c.spirvOptimize, (c, v) -> c.spirvOptimize = v, null),
+            this.toggle("lazyStencilPipelines", true, c -> c.lazyStencilPipelines, (c, v) -> c.lazyStencilPipelines = v, null),
+            this.toggle("batchBarriers", false, c -> c.batchBarriers, (c, v) -> c.batchBarriers = v, null),
+            this.toggle("skipRedundantState", false, c -> c.skipRedundantState, (c, v) -> c.skipRedundantState = v, null),
+            this.toggle("cacheTexelViews", false, c -> c.cacheTexelViews, (c, v) -> c.cacheTexelViews = v, null),
+            this.toggle("asyncTerrainUploads", true, c -> c.asyncTerrainUploads, (c, v) -> c.asyncTerrainUploads = v, null),
+            this.toggle("f3Telemetry", false, c -> c.f3Telemetry, (c, v) -> c.f3Telemetry = v, null)
+        );
+    }
+
+    @Override
+    public void removed() {
+        // Saved however the screen is left (Done, Escape): like vanilla option screens.
+        boolean presentChanged = this.edited.presentMode != VnfSettings.current().presentMode;
+        boolean restartBefore = VnfSettings.restartRequired();
+        VnfSettings.commit(this.edited);
+        Minecraft mc = Minecraft.getInstance();
+        if (presentChanged) {
+            mc.windowSurfaceNeedsReconfiguring = true;
+        }
+        if (VnfSettings.restartRequired() && !restartBefore) {
+            SystemToast.addOrUpdate(mc.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, TITLE,
+                Component.translatable("vulkanneoforge.settings.restartToast"));
+        }
+        super.removed();
+    }
+
+    /** The title carries a "restart required" note while saved settings await a restart. */
+    @Override
+    protected void addTitle() {
+        this.layout.addTitleHeader(VnfSettings.restartRequired() ? TITLE.copy().append(" ").append(RESTART) : TITLE, this.font);
+    }
+
+    // ------------------------------------------------------------------ options
+
+    private OptionInstance<String> gpuOption() {
+        List<String> keys = new ArrayList<>();
+        keys.add(VnfConfig.GPU_AUTO);
+        for (GpuRegistry.GpuInfo gpu : GpuRegistry.devices()) {
+            if (gpu.suitable()) {
+                keys.add(gpu.key());
+            }
+        }
+        if (!keys.contains(this.edited.gpu)) {
+            keys.add(this.edited.gpu); // configured but not present now: keep it selectable
+        }
+        GpuRegistry.GpuInfo running = GpuRegistry.selected();
+        Component tooltip = Component.translatable("vulkanneoforge.option.gpu.tooltip",
+            running != null ? running.label() : "?", GpuRegistry.selectionNote());
+        return new OptionInstance<>(
+            "vulkanneoforge.option.gpu",
+            OptionInstance.cachedConstantTooltip(withRestart(tooltip)),
+            (caption, key) -> gpuLabel(key),
+            new OptionInstance.Enum<>(keys, Codec.STRING),
+            this.edited.gpu,
+            key -> this.edited.gpu = key
+        );
+    }
+
+    private static Component gpuLabel(String key) {
+        if (VnfConfig.GPU_AUTO.equals(key)) {
+            return Component.translatable("vulkanneoforge.option.gpu.auto");
+        }
+        GpuRegistry.GpuInfo info = GpuRegistry.find(key);
+        return info != null ? Component.literal(info.label()) : Component.translatable("vulkanneoforge.option.gpu.missing", key);
+    }
+
+    private OptionInstance<PresentModeChoice> presentModeOption() {
+        List<PresentModeChoice> choices = new ArrayList<>();
+        var surface = Minecraft.getInstance().windowSurface();
+        for (PresentModeChoice choice : PresentModeChoice.values()) {
+            if (choice.mode() == null || surface.supportedPresentModes().contains(choice.mode()) || choice == this.edited.presentMode) {
+                choices.add(choice);
+            }
+        }
+        return new OptionInstance<>(
+            "vulkanneoforge.option.presentMode",
+            choice -> net.minecraft.client.gui.components.Tooltip.create(Component.translatable(choice.translationKey() + ".tooltip")),
+            (caption, choice) -> Component.translatable(choice.translationKey()),
+            new OptionInstance.Enum<>(choices, Codec.STRING.xmap(PresentModeChoice::valueOf, Enum::name)),
+            this.edited.presentMode,
+            choice -> this.edited.presentMode = choice
+        );
+    }
+
+    private OptionInstance<VramTier> vramTierOption() {
+        return new OptionInstance<>(
+            "vulkanneoforge.option.vramTier",
+            tier -> net.minecraft.client.gui.components.Tooltip.create(withRestart(Component.translatable(tier.translationKey() + ".tooltip"))),
+            (caption, tier) -> Component.translatable(tier.translationKey()),
+            new OptionInstance.Enum<>(java.util.Arrays.asList(VramTier.values()), Codec.STRING.xmap(VramTier::valueOf, Enum::name)),
+            this.edited.vramTier,
+            tier -> this.edited.vramTier = tier
+        );
+    }
+
+    private Component residencyTooltip() {
+        String state = !DeviceExtras.memoryBudget() && DeviceExtras.device() == null ? "?" : DeviceExtras.memoryPriority()
+            ? "active" : VnfSettings.AGGRESSIVE_VRAM_RESIDENCY ? "unsupported by this GPU/driver" : "off";
+        return Component.translatable("vulkanneoforge.option.aggressiveVramResidency.tooltip", state);
+    }
+
+    private OptionInstance<Boolean> toggle(
+        String name, boolean restartOnly, Function<VnfConfig, Boolean> getter, BiConsumer<VnfConfig, Boolean> setter, @Nullable Component extraTooltip
+    ) {
+        MutableComponent tooltip = Component.translatable("vulkanneoforge.option." + name + ".tooltip");
+        if (extraTooltip != null) {
+            tooltip = extraTooltip.copy();
+        }
+        if (VnfSettings.overridden(name)) {
+            tooltip.append("\n").append(Component.translatable("vulkanneoforge.settings.overridden", "-Dvulkanneoforge." + name).withStyle(ChatFormatting.RED));
+        }
+        Component finalTooltip = restartOnly ? withRestart(tooltip) : tooltip;
+        return OptionInstance.createBoolean(
+            "vulkanneoforge.option." + name,
+            OptionInstance.cachedConstantTooltip(finalTooltip),
+            getter.apply(this.edited),
+            value -> setter.accept(this.edited, value)
+        );
+    }
+
+    private static Component withRestart(Component tooltip) {
+        return tooltip.copy().append("\n").append(Component.translatable("vulkanneoforge.settings.needsRestart").withStyle(ChatFormatting.GRAY));
+    }
+}

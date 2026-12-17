@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.vulkanneoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "buffer.VulkanAllocationAccessor",
+    "buffer.VulkanGpuBufferDirectMixin",
+    "buffer.VulkanGpuBufferSharingMixin",
+    "buffer.VulkanTransientMemoryMixin",
+    "buffer.VulkanTransientMemorySharingMixin",
+    "chunk.SectionRenderDispatcherMixin",
+    "device.MinecraftPresentModeMixin",
+    "device.VulkanBackendInvoker",
+    "device.VulkanBackendMixin",
+    "device.VulkanGpuTextureMixin",
+    "encoder.VulkanCommandEncoderMixin",
+    "encoder.VulkanRenderPassMixin",
+    "pipeline.VulkanDeviceMixin",
+    "pipeline.VulkanRenderPipelineMixin",
+    "shader.GlslCompilerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
