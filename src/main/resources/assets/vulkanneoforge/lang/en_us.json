@@ -49,5 +49,12 @@
   "vulkanneoforge.vramTier.medium": "8 GB (Medium)",
   "vulkanneoforge.vramTier.medium.tooltip": "Top residency priority for up to 2.5 GB: loaded terrain, resource-pack textures and other static GPU data.",
   "vulkanneoforge.vramTier.high": "12-16+ GB (High)",
-  "vulkanneoforge.vramTier.high.tooltip": "Top residency priority for up to 5 GB, enough for large render distances and HD resource packs."
+  "vulkanneoforge.vramTier.high.tooltip": "Top residency priority for up to 5 GB, enough for large render distances and HD resource packs.",
+  "vulkanneoforge.sodium.page": "Vulkan",
+  "vulkanneoforge.sodium.group.device": "Device & Presentation",
+  "vulkanneoforge.sodium.group.memory": "VRAM Residency",
+  "vulkanneoforge.sodium.group.optimizations": "Optimizations",
+  "vulkanneoforge.sodium.group.diagnostics": "Diagnostics",
+  "vulkanneoforge.sodium.fullScreen": "Open Full Settings Screen...",
+  "vulkanneoforge.sodium.fullScreen.tooltip": "The mod's own settings screen, with the same options."
 }

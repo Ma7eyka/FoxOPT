@@ -27,7 +27,16 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // Modrinth's Maven, only for the optional Sodium integration (compile-time API).
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter { includeGroup "maven.modrinth" }
+    }
 }
 
 base {
@@ -131,7 +140,26 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// ---- Optional Sodium integration (compat/sodium). Sodium ships its classes in a nested
+// jar-in-jar, so the API is compiled against that inner jar. Nothing Sodium-related is bundled
+// or required at runtime: Sodium loads compat.sodium.SodiumConfigPage itself when installed.
+configurations {
+    sodiumBundle { transitive = false }
+}
+def extractSodium = tasks.register('extractSodiumApi', Copy) {
+    from({ zipTree(configurations.sodiumBundle.singleFile).matching { include 'META-INF/jarjar/*.jar' } })
+    into layout.buildDirectory.dir('sodium')
+    eachFile { path = name }
+    includeEmptyDirs = false
+}
+
 dependencies {
+    sodiumBundle "maven.modrinth:sodium:${sodium_version}"
+    compileOnly files(layout.buildDirectory.file("sodium/net.caffeinemc.sodium-neoforge-${sodium_jar_version}-mod.jar")).builtBy(extractSodium)
+    // -PwithSodium=true also loads Sodium in the dev runs, to test the integration.
+    if (project.findProperty('withSodium') == 'true') {
+        localRuntime "maven.modrinth:sodium:${sodium_version}"
+    }
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

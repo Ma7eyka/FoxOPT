@@ -104,9 +104,53 @@ public final class Benchmark {
                     this.selftestStep++;
                 }
             }
+            case 5 -> {
+                // With Sodium installed: open Sodium's video settings on this mod's page.
+                if (t >= 14) {
+                    this.selftestStep += openSodiumPage(mc) ? 1 : 3;
+                }
+            }
+            case 6 -> {
+                if (t >= 17) {
+                    net.minecraft.client.Screenshot.grab(mc, false);
+                    this.selftestStep++;
+                }
+            }
+            case 7 -> {
+                if (t >= 18) {
+                    mc.gui.setScreen(null);
+                    this.selftestStep++;
+                }
+            }
             default -> {
             }
         }
+    }
+
+    /** Dev-only, by reflection so the benchmark never links against Sodium. */
+    private static boolean openSodiumPage(Minecraft mc) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("sodium")) {
+            return false;
+        }
+        try {
+            Object config = Class.forName("net.caffeinemc.mods.sodium.client.config.ConfigManager").getField("CONFIG").get(null);
+            for (Object mod : (java.util.List<?>) config.getClass().getMethod("getModOptions").invoke(config)) {
+                if ("vulkanneoforge".equals(mod.getClass().getMethod("configId").invoke(mod))) {
+                    Object page = ((java.util.List<?>) mod.getClass().getMethod("pages").invoke(mod)).get(0);
+                    Class<?> screen = Class.forName("net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen");
+                    Class<?> optionPage = Class.forName("net.caffeinemc.mods.sodium.client.config.structure.OptionPage");
+                    Object opened = screen.getMethod("createScreen", net.minecraft.client.gui.screens.Screen.class, optionPage).invoke(null, null, page);
+                    mc.gui.setScreen((net.minecraft.client.gui.screens.Screen) opened);
+                    com.vulkanneoforge.VulkanNeoForge.LOGGER.info("[benchmark] opened Sodium page {} of mod {}", page,
+                        mod.getClass().getMethod("name").invoke(mod));
+                    return true;
+                }
+            }
+            com.vulkanneoforge.VulkanNeoForge.LOGGER.error("[benchmark] Sodium is loaded but has no vulkanneoforge page");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            com.vulkanneoforge.VulkanNeoForge.LOGGER.error("[benchmark] could not open the Sodium page", e);
+        }
+        return false;
     }
 
     /**
@@ -202,6 +246,9 @@ public final class Benchmark {
                 this.placePlayer(mc.player, 0.0);
                 if (SELFTEST) {
                     this.selftest(mc, this.elapsedSeconds());
+                    if (this.selftestStep < 8) {
+                        return; // stay in SETTLE until every selftest step has run
+                    }
                 }
                 if (RELOAD_TEST && this.reloads < RELOAD_COUNT) {
                     this.reloadTest(mc);

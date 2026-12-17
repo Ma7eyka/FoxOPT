@@ -41,7 +41,7 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
         this.list.addBig(this.gpuOption());
         this.list.addBig(this.presentModeOption());
         this.list.addBig(this.toggle("aggressiveVramResidency", true, c -> c.aggressiveVramResidency, (c, v) -> c.aggressiveVramResidency = v,
-            this.residencyTooltip()));
+            residencyTooltip()));
         this.list.addBig(this.vramTierOption());
         this.list.addSmall(
             this.toggle("pipelineCache", true, c -> c.pipelineCache, (c, v) -> c.pipelineCache = v, null),
@@ -59,9 +59,19 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
     @Override
     public void removed() {
         // Saved however the screen is left (Done, Escape): like vanilla option screens.
-        boolean presentChanged = this.edited.presentMode != VnfSettings.current().presentMode;
+        commitAndNotify(this.edited);
+        super.removed();
+    }
+
+    /**
+     * Saves edited settings from any settings UI (this screen, the Sodium page): live switches
+     * apply at the next frame, a present-mode change reconfigures the swapchain, and a toast
+     * says when a restart has become necessary.
+     */
+    public static void commitAndNotify(VnfConfig edited) {
+        boolean presentChanged = edited.presentMode != VnfSettings.current().presentMode;
         boolean restartBefore = VnfSettings.restartRequired();
-        VnfSettings.commit(this.edited);
+        VnfSettings.commit(edited);
         Minecraft mc = Minecraft.getInstance();
         if (presentChanged) {
             mc.windowSurfaceNeedsReconfiguring = true;
@@ -70,7 +80,6 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
             SystemToast.addOrUpdate(mc.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, TITLE,
                 Component.translatable("vulkanneoforge.settings.restartToast"));
         }
-        super.removed();
     }
 
     /** The title carries a "restart required" note while saved settings await a restart. */
@@ -81,7 +90,8 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
 
     // ------------------------------------------------------------------ options
 
-    private OptionInstance<String> gpuOption() {
+    /** "auto", every suitable GPU, and the configured one even if it is missing now. */
+    public static List<String> gpuChoices(String configured) {
         List<String> keys = new ArrayList<>();
         keys.add(VnfConfig.GPU_AUTO);
         for (GpuRegistry.GpuInfo gpu : GpuRegistry.devices()) {
@@ -89,12 +99,20 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
                 keys.add(gpu.key());
             }
         }
-        if (!keys.contains(this.edited.gpu)) {
-            keys.add(this.edited.gpu); // configured but not present now: keep it selectable
+        if (!keys.contains(configured)) {
+            keys.add(configured); // configured but not present now: keep it selectable
         }
+        return keys;
+    }
+
+    public static Component gpuTooltip() {
         GpuRegistry.GpuInfo running = GpuRegistry.selected();
-        Component tooltip = Component.translatable("vulkanneoforge.option.gpu.tooltip",
-            running != null ? running.label() : "?", GpuRegistry.selectionNote());
+        return Component.translatable("vulkanneoforge.option.gpu.tooltip", running != null ? running.label() : "?", GpuRegistry.selectionNote());
+    }
+
+    private OptionInstance<String> gpuOption() {
+        List<String> keys = gpuChoices(this.edited.gpu);
+        Component tooltip = gpuTooltip();
         return new OptionInstance<>(
             "vulkanneoforge.option.gpu",
             OptionInstance.cachedConstantTooltip(withRestart(tooltip)),
@@ -105,7 +123,7 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
         );
     }
 
-    private static Component gpuLabel(String key) {
+    public static Component gpuLabel(String key) {
         if (VnfConfig.GPU_AUTO.equals(key)) {
             return Component.translatable("vulkanneoforge.option.gpu.auto");
         }
@@ -113,14 +131,20 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
         return info != null ? Component.literal(info.label()) : Component.translatable("vulkanneoforge.option.gpu.missing", key);
     }
 
-    private OptionInstance<PresentModeChoice> presentModeOption() {
+    /** Present modes the window surface supports, plus Automatic and the configured one. */
+    public static List<PresentModeChoice> presentModeChoices(PresentModeChoice configured) {
         List<PresentModeChoice> choices = new ArrayList<>();
         var surface = Minecraft.getInstance().windowSurface();
         for (PresentModeChoice choice : PresentModeChoice.values()) {
-            if (choice.mode() == null || surface.supportedPresentModes().contains(choice.mode()) || choice == this.edited.presentMode) {
+            if (choice.mode() == null || surface.supportedPresentModes().contains(choice.mode()) || choice == configured) {
                 choices.add(choice);
             }
         }
+        return choices;
+    }
+
+    private OptionInstance<PresentModeChoice> presentModeOption() {
+        List<PresentModeChoice> choices = presentModeChoices(this.edited.presentMode);
         return new OptionInstance<>(
             "vulkanneoforge.option.presentMode",
             choice -> net.minecraft.client.gui.components.Tooltip.create(Component.translatable(choice.translationKey() + ".tooltip")),
@@ -142,7 +166,7 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
         );
     }
 
-    private Component residencyTooltip() {
+    public static Component residencyTooltip() {
         String state = !DeviceExtras.memoryBudget() && DeviceExtras.device() == null ? "?" : DeviceExtras.memoryPriority()
             ? "active" : VnfSettings.AGGRESSIVE_VRAM_RESIDENCY ? "unsupported by this GPU/driver" : "off";
         return Component.translatable("vulkanneoforge.option.aggressiveVramResidency.tooltip", state);
@@ -167,7 +191,7 @@ public final class VnfSettingsScreen extends OptionsSubScreen {
         );
     }
 
-    private static Component withRestart(Component tooltip) {
+    public static Component withRestart(Component tooltip) {
         return tooltip.copy().append("\n").append(Component.translatable("vulkanneoforge.settings.needsRestart").withStyle(ChatFormatting.GRAY));
     }
 }

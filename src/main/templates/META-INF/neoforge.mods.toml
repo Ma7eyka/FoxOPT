@@ -53,6 +53,11 @@ config="${mod_id}.mixins.json"
 #file="META-INF/accesstransformer.cfg"
 
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
+# Sodium (optional): adds this mod's page to Sodium's video settings. Sodium reads this
+# property only when it is installed; without Sodium the class is never loaded.
+[modproperties.${mod_id}]
+"sodium:config_api_user" = "com.vulkanneoforge.compat.sodium.SodiumConfigPage"
+
 [[dependencies.${mod_id}]] #optional
     # the modid of the dependency
     modId="neoforge" #mandatory
